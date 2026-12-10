@@ -169,6 +169,28 @@ Contributions to this community fork are welcome. See [CONTRIBUTING.rst](CONTRIB
 - Link the relevant fork issue and describe the problem, fix, and validation performed.
 - Record the checks that passed and any test-system validation still pending. For behavior changes, include an appropriate functional test and repeat-run results when available.
 
+## Firewall activation
+
+`ubtu_20_010434` or `ubtu_20_010454` enables UFW's firewall policy as well as
+its boot service. Before activation, `ubtu20stig_ufw_management_rules` adds
+management access rules. The default permits rate-limited TCP on `ansible_port`
+(or port 22 when unset). Set `from_ip` to restrict the source, or replace the
+list with the management ports and networks required by the site. Rules default
+to `limit`, so they do not bypass the role's later SSH rate-limit policy. Set
+`rule: allow` explicitly for an unrestricted exception or a UDP rule:
+
+```yaml
+ubtu20stig_ufw_management_rules:
+    - port: '2222'
+      proto: tcp
+      from_ip: 192.0.2.0/24
+```
+
+Existing UFW rules and policies are preserved. An empty list adds no management
+exceptions; use it only when the necessary access rules are already configured
+or management occurs through a console. Changing this list adds the requested
+rules but does not delete previously configured rules.
+
 ## Testing
 
 [Community CI](.github/workflows/ci.yml) runs on pull requests and pushes to `devel` and `main`, and can be started manually. It runs YAML lint (including workflows), GitHub Actions validation with actionlint, an Ansible syntax check, and Ansible lint on a GitHub-hosted Ubuntu runner. It uses read-only repository permissions and requires no AWS credentials, private infrastructure repository, or self-hosted runner.

@@ -2529,10 +2529,24 @@
 - name: |
         "MEDIUM | UBTU-20-010434 | PATCH | The Ubuntu operating system must enable and run the uncomplicated firewall(ufw)."
         "MEDIUM | UBTU-20-010454 | PATCH | The Ubuntu operating system must have an application firewall enabled."
-  ansible.builtin.systemd:
-      name: ufw
-      state: started
-      enabled: true
+  block:
+      - name: "UBTU-20-010434 | UBTU-20-010454 | Allow configured management access before enabling UFW"
+        community.general.ufw:
+            rule: "{{ item.rule | default('limit') }}"
+            port: "{{ item.port }}"
+            proto: "{{ item.proto | default('tcp') }}"
+            from_ip: "{{ item.from_ip | default('any') }}"
+        loop: "{{ ubtu20stig_ufw_management_rules }}"
+
+      - name: "UBTU-20-010434 | UBTU-20-010454 | Enable the UFW firewall policy"
+        community.general.ufw:
+            state: enabled
+
+      - name: "UBTU-20-010434 | UBTU-20-010454 | Enable the UFW boot service"
+        ansible.builtin.systemd:
+            name: ufw
+            state: started
+            enabled: true
   when:
       - ubtu_20_010434 or
         ubtu_20_010454
