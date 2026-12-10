@@ -1905,24 +1905,27 @@
 - name: "MEDIUM | UBTU-20-010403 | PATCH |  The Ubuntu operating system must monitor remote access methods."
   block:
       - name: "MEDIUM | UBTU-20-010403 | PATCH | The Ubuntu operating system must monitor remote access methods. | Get existing files"
-        ansible.builtin.shell: grep -E -r '^(auth,authpriv\.\*|daemon\.\*)' /etc/rsyslog.* | cut -d':' -f1
+        ansible.builtin.shell: grep -E -r -l '^(auth,authpriv\.\*|daemon\.\*)' /etc/rsyslog.*
         changed_when: false
-        failed_when: false
+        failed_when: ubtu_20_010403_existing_files.rc not in [0, 1]
         register: ubtu_20_010403_existing_files
 
       - name: "MEDIUM | UBTU-20-010403 | PATCH | The Ubuntu operating system must monitor remote access methods. | Set settings"
         ansible.builtin.lineinfile:
-            path: "{{ (ubtu_20_010403_existing_files.stdout | length > 0) | ternary(ubtu_20_010403_existing_files.stdout,'/etc/rsyslog.d/50-default.conf') }}"
-            regexp: "{{ item.regexp }}"
-            line: "{{ item.line }}"
+            path: "{{ item.0 }}"
+            regexp: "{{ item.1.regexp }}"
+            line: "{{ item.1.line }}"
             create: true
             mode: 0644
             owner: root
             group: root
         notify: restart rsyslog
-        with_items:
-            - {regexp: '^auth.*,authpriv.*', line: "auth.*,authpriv.*               /var/log/secure"}
-            - {regexp: '^daemon.*|#daemon.*', line: "daemon.*                        /var/log/messages"}
+        with_nested:
+            - "{{ ubtu_20_010403_existing_files.stdout_lines | unique | default(['/etc/rsyslog.d/50-default.conf'], true) }}"
+            - - {regexp: '^auth.*,authpriv.*', line: "auth.*,authpriv.*               /var/log/secure"}
+              - {regexp: '^daemon.*|#daemon.*', line: "daemon.*                        /var/log/messages"}
+        loop_control:
+            label: "{{ item.0 }}: {{ item.1.regexp }}"
   when:
       - ubtu_20_010403
   tags:
