@@ -1,0 +1,67 @@
+{
+  "issue": 25,
+  "baseline_reproduction": false,
+  "cases": [
+    {
+      "case": "no-match",
+      "returncode": 0,
+      "changed": 2
+    },
+    {
+      "case": "no-match-repeat",
+      "returncode": 0,
+      "changed": 0
+    },
+    {
+      "case": "one-match",
+      "returncode": 0,
+      "changed": 2
+    },
+    {
+      "case": "one-match-repeat",
+      "returncode": 0,
+      "changed": 0
+    },
+    {
+      "case": "two-lines-one-file",
+      "returncode": 0,
+      "changed": 2
+    },
+    {
+      "case": "two-lines-one-file-repeat",
+      "returncode": 0,
+      "changed": 0
+    },
+    {
+      "case": "two-files",
+      "returncode": 0,
+      "changed": 2
+    },
+    {
+      "case": "two-files-repeat",
+      "returncode": 0,
+      "changed": 0
+    },
+    {
+      "case": "disabled",
+      "returncode": 0,
+      "changed": 0
+    }
+  ],
+  "controller": "ansible-playbook [core 2.16.3]",
+  "os": "NAME=\"Ubuntu\"\nVERSION=\"20.04.6 LTS (Focal Fossa)\"\nID=ubuntu\nID_LIKE=debian\nPRETTY_NAME=\"Ubuntu 20.04.6 LTS\"\nVERSION_ID=\"20.04\"\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nVERSION_CODENAME=focal\nUBUNTU_CODENAME=focal\n",
+  "packages": "rsyslog\t8.2001.0-1ubuntu1.3\nsystemd\t245.4-4ubuntu3.24\n",
+  "image": "29e5e27d08a632719bdd765e4d236025ffc4141aecd2e585847408b5ec08c9c9",
+  "mounts": [],
+  "scope": "Actual tagged role, native GNU grep, rsyslog syntax validation, systemd restart and local auth-facility delivery.",
+  "base_commit": "7ab2d4b0f79102235cb76986d52e12734d332fc4",
+  "collections": {
+    "containers.podman": "1.11.0",
+    "community.general": "8.3.0",
+    "ansible.posix": "1.5.4"
+  },
+  "base_image_reference": "Ubuntu 20.04 official container image",
+  "base_image_id": "sha256:b7bab04fd9aa0c771e5720bf0cc7cbf993fd6946645983d9096126e5af45d713",
+  "controller_python": "3.12.3",
+  "target_python": "3.8.10"
+}
