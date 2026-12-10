@@ -352,10 +352,7 @@
       - accounts
 
 - name: "HIGH | UBTU-20-010463 | PATCH | The Ubuntu operating system must not allow accounts configured with blank or null passwords."
-  ansible.builtin.replace:
-      path: /etc/pam.d/common-password
-      regexp: 'nullok'
-      replace: ''
+  ubtu20_pam_null_passwords:
   when:
       - ubtu_20_010463
   tags:
