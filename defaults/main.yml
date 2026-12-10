@@ -503,7 +503,7 @@ ubtu20stig_limit_eth_port:
 # UBTU-20-010456
 # ubtu20stig_sys_commands_perms are the permissions to put on the OS system command files if they are found to be less restrictive than 755
 # To conform to STIG standards this value needs to be 755 or more restrictive
-ubtu20stig_sys_commands_perms: 755
+ubtu20stig_sys_commands_perms: '0755'
 
 # Cat 3
 # UBTU-20-010007

@@ -2873,7 +2873,7 @@
             regexp: "{{ item.regexp }}"
             line: "{{ item.line }}"
             create: true
-            mode: 644  # noqa: risky-octal
+            mode: '0644'
             owner: root
             group: root
         with_items:
