@@ -127,6 +127,17 @@
       - ubtu20stig_cat3_patch
       - ubtu_20_010441
 
+- name: "PRELIM | Install SSSD configuration validation tools"
+  ansible.builtin.package:
+      name: sssd-tools
+      state: present
+  when:
+      - "'sssd-tools' not in ansible_facts.packages"
+      - ubtu20stig_cat3_patch
+      - ubtu_20_010441
+  tags:
+      - UBTU-20-010441
+
 - name: "PRELIM | Install Chrony"
   ansible.builtin.package:
       name: chrony

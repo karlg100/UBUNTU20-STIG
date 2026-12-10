@@ -96,3 +96,29 @@
       mode: '0600'
       access_time: preserve
       modification_time: preserve
+
+- name: validate sssd configuration
+  ansible.builtin.command: sssctl config-check
+  environment:
+      LC_ALL: C
+  register: ubtu20stig_sssd_validation
+  changed_when: false
+  # Focal returns 1 for harmless unsupported snippet filenames, including hidden
+  # files. Accept only that diagnostic with zero validator errors; all other
+  # merge, permissions, command and validation failures still stop activation.
+  failed_when: >-
+      ubtu20stig_sssd_validation.rc != 0 and
+      (ubtu20stig_sssd_validation.rc != 1 or
+       ubtu20stig_sssd_validation.stderr | length > 0 or
+       ubtu20stig_sssd_validation.stdout is not search('(?m)^Issues identified by validators: 0$') or
+       (ubtu20stig_sssd_validation.stdout | regex_findall('(?m)^Messages generated during configuration merging: ([0-9]+)$') | first | default('-1') | int) < 1 or
+       (ubtu20stig_sssd_validation.stdout | regex_findall('(?m)^Messages generated during configuration merging: ([0-9]+)$') | first | default('-1') | int) !=
+       (ubtu20stig_sssd_validation.stdout | regex_findall('(?m)^File /etc/sssd/conf\.d/[^\r\n]+ did not match provided patterns\. Skipping\.$') | length))
+  listen: validate and restart sssd
+
+- name: restart sssd
+  ansible.builtin.service:
+      name: sssd
+      state: restarted
+  when: ubtu20stig_sssd_validation is succeeded
+  listen: validate and restart sssd
