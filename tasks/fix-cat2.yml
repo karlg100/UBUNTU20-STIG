@@ -200,7 +200,8 @@
 - name: "MEDIUM | UBTU-20-010014 | PATCH | The Ubuntu operating system must require users to reauthenticate for privilege escalation or when changing roles."
   block:
       - name: "MEDIUM | UBTU-20-010014 | PATCH | The Ubuntu operating system must require users to reauthenticate for privilege escalation or when changing roles. | Get sudoers nopasswd files"
-        ansible.builtin.shell: grep -Ei '(nopasswd)' /etc/sudoers /etc/sudoers.d/* | cut -d':' -f1
+        # Keep one path per occurrence: replace handles one NOPASSWD token per line per pass.
+        ansible.builtin.shell: grep -Eio '(nopasswd)' /etc/sudoers /etc/sudoers.d/* | cut -d':' -f1
         become: true
         changed_when: false
         failed_when: false
@@ -216,7 +217,8 @@
       - name: "MEDIUM | UBTU-20-010014 | PATCH | The Ubuntu operating system must require users to reauthenticate for privilege escalation or when changing roles. | Replace NOPASSWD Finds."
         ansible.builtin.replace:
             path: "{{ item }}"
-            regexp: '^((?!#|{% for name in ubtu20stig_sudoers_exclude_nopasswd_list %}{{ name }}{% if not loop.last -%}|{%- endif -%}{% endfor %}).*)NOPASSWD(.*)'
+            regexp: >-
+                ^(?!\s*#){% if ubtu20stig_sudoers_exclude_nopasswd_list | length > 0 %}(?!\s*(?:{{ ubtu20stig_sudoers_exclude_nopasswd_list | map('regex_escape') | join('|') }})(?:\s|$)){% endif %}(.*)\bNOPASSWD\b(.*)
             replace: '\1PASSWD\2'
         with_items:
             - "{{ ubtu_20_010014_sudoers_nopasswd_status.stdout_lines }}"
