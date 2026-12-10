@@ -481,6 +481,13 @@ ubtu20stig_lib_file_perms: 0755
 # To conform to STIG standards this value needs to be 755 or more restrictive
 ubtu20stig_lib_dir_perms: 0755
 
+# UBTU-20-010434 / UBTU-20-010454
+# Rate-limit SSH before activating UFW. Restrict from_ip or supply site management rules.
+# An empty list preserves only previously configured allow rules.
+ubtu20stig_ufw_management_rules:
+    - port: "{{ ansible_port | default(22) }}"
+      proto: tcp
+
 # UBTU-20-010435
 # ubtu20stig_iburst_maxpoll_value is the maximum interval between requests sent to the server
 # in seconds
