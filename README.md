@@ -222,3 +222,18 @@ pre-commit run --all-files
 ```
 
 These include additional secret and formatting checks. They are separate from the checks run by Community CI.
+
+### Null-password PAM policy
+
+`ubtu_20_010463` removes complete `nullok` and `nullok_secure` options from
+`pam_unix.so` entries in selected `pam-auth-update` profiles, then regenerates
+using stock `pam-auth-update --package`. Both generated authentication and
+password stacks are verified. Profile selections and unrelated PAM entries
+are preserved. Unselected profiles are not changed; rerun the role after
+changing selections or upgrading PAM profile packages.
+
+The control never forces regeneration over local stack edits. If PAM refuses
+regeneration, if profile selections would change, or if unrelated entries would
+change, it restores its files and reports the conflict. Reconcile custom PAM
+changes with their owning profiles before retrying. The disabled control is a
+no-op. Existing faillock profile ownership and migration behavior are unchanged.
