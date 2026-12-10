@@ -7,11 +7,15 @@
       - not ubtu20stig_skip_for_travis
       - not ubtu20stig_system_is_container
 
-- name: reload gdm
-  ansible.builtin.command: dpkg-reconfigure gdm3
-
 - name: dconf update
   ansible.builtin.command: dconf update
+  when:
+      - ubtu20stig_desktop_required
+
+- name: reload gdm
+  ansible.builtin.service:
+      name: gdm3
+      state: restarted
   when:
       - ubtu20stig_desktop_required
 
