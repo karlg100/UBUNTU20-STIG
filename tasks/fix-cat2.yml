@@ -71,8 +71,6 @@
       owner: root
       group: root
       mode: 0644
-  changed_when: false
-  failed_when: false
   notify:
       - dconf update
       - reload gdm
