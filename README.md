@@ -260,3 +260,17 @@ must supply that lifecycle information when the existing deadline is absent or
 unacceptable. Renewing an account requires a separate authorized provisioning
 action; this role will retain its earlier deadline. Failed `chage` operations
 now fail the control rather than being hidden.
+
+### SSSD cached authentication expiry
+
+`ubtu_20_010441` requires an existing, provisioned `/etc/sssd/sssd.conf`.
+The role sets `offline_credentials_expiration = 1` in `[pam]`, removes misplaced
+instances from other sections, and normalizes existing instances in supported
+nonhidden `conf.d/*.conf` snippets, including symlinks that SSSD follows.
+Snippets without that setting are preserved.
+This prevents a later snippet from overriding the policy while retaining other
+site configuration. Files edited by the control are owned by root with mode
+`0600`. Changes validate with `sssctl config-check` before restarting SSSD;
+validation failure stops activation. The role installs `sssd-tools` for this
+check. Disable the control when its smartcard/cached-authentication requirement
+is not applicable; the role does not provision an identity domain for a host.

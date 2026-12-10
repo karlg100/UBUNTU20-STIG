@@ -1,0 +1,78 @@
+---
+
+- name: Check for an existing SSSD configuration
+  ansible.builtin.stat:
+      path: /etc/sssd/sssd.conf
+      follow: true
+  register: ubtu20stig_sssd_main
+
+- name: Require a provisioned SSSD configuration before setting cached authentication policy
+  ansible.builtin.assert:
+      that:
+          - ubtu20stig_sssd_main.stat.isreg | default(false)
+      fail_msg: Configure SSSD for this system before enabling UBTU-20-010441; the role will not create a sectionless sssd.conf.
+
+- name: Check for SSSD configuration snippets
+  ansible.builtin.stat:
+      path: /etc/sssd/conf.d
+      follow: true
+  register: ubtu20stig_sssd_snippet_dir
+
+- name: Find supported SSSD configuration snippets
+  ansible.builtin.find:
+      paths: /etc/sssd/conf.d
+      patterns: '*.conf'
+      file_type: any
+      hidden: false
+      recurse: false
+  register: ubtu20stig_sssd_snippets
+  when: ubtu20stig_sssd_snippet_dir.stat.isdir | default(false)
+
+- name: Read SSSD configuration sections and existing expiry overrides
+  ansible.builtin.slurp:
+      src: "{{ item }}"
+  loop: "{{ ['/etc/sssd/sssd.conf'] + (((ubtu20stig_sssd_snippets.files | default([]) | selectattr('isreg') | list) + (ubtu20stig_sssd_snippets.files | default([]) | selectattr('islnk') | list)) | map(attribute='path') | sort | list) }}"
+  register: ubtu20stig_sssd_contents
+  no_log: true
+
+- name: Reset SSSD expiry configuration metadata
+  ansible.builtin.set_fact:
+      ubtu20stig_sssd_expiry_sources: []
+
+- name: Collect section names without exposing configuration secrets
+  ansible.builtin.set_fact:
+      ubtu20stig_sssd_expiry_sources: "{{ ubtu20stig_sssd_expiry_sources + [{'path': item.source, 'sections': item.content | b64decode | regex_findall('(?m)^\\s*\\[([^]\\r\\n]+)\\]') | reject('equalto', 'pam') | unique | list, 'has_expiry': item.content | b64decode is search('(?m)^\\s*offline_credentials_expiration\\s*=')}] }}"
+  loop: "{{ ubtu20stig_sssd_contents.results | default([]) }}"
+  no_log: true
+
+- name: Remove cached authentication expiry from sections where it is invalid
+  community.general.ini_file:
+      path: "{{ item.0.path }}"
+      section: "{{ item.1 }}"
+      option: offline_credentials_expiration
+      state: absent
+      create: false
+      follow: true
+      owner: root
+      group: root
+      mode: '0600'
+  loop: "{{ ubtu20stig_sssd_expiry_sources | default([]) | subelements('sections') }}"
+  when: item.0.has_expiry
+  diff: false
+  notify: validate and restart sssd
+
+- name: Set one-day expiry in PAM and normalize existing supported overrides
+  community.general.ini_file:
+      path: "{{ item.path }}"
+      section: pam
+      option: offline_credentials_expiration
+      value: '1'
+      create: false
+      follow: true
+      owner: root
+      group: root
+      mode: '0600'
+  loop: "{{ ubtu20stig_sssd_expiry_sources | default([]) }}"
+  when: item.path == '/etc/sssd/sssd.conf' or item.has_expiry
+  diff: false
+  notify: validate and restart sssd
