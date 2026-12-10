@@ -1,0 +1,42 @@
+{
+  "issue": 27,
+  "baseline_reproduction": false,
+  "cases": [
+    {
+      "case": "add-time-source",
+      "returncode": 0,
+      "changed": 2
+    },
+    {
+      "case": "repeat",
+      "returncode": 0,
+      "changed": 0
+    },
+    {
+      "case": "maxpoll-change",
+      "returncode": 0,
+      "changed": 2
+    },
+    {
+      "case": "disabled",
+      "returncode": 0,
+      "changed": 0
+    }
+  ],
+  "controller": "ansible-playbook [core 2.16.3]",
+  "os": "NAME=\"Ubuntu\"\nVERSION=\"20.04.6 LTS (Focal Fossa)\"\nID=ubuntu\nID_LIKE=debian\nPRETTY_NAME=\"Ubuntu 20.04.6 LTS\"\nVERSION_ID=\"20.04\"\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nVERSION_CODENAME=focal\nUBUNTU_CODENAME=focal\n",
+  "packages": "chrony\t3.5-6ubuntu6.2\nsystemd\t245.4-4ubuntu3.24\n",
+  "image": "29e5e27d08a632719bdd765e4d236025ffc4141aecd2e585847408b5ec08c9c9",
+  "mounts": [],
+  "scope": "Actual tagged control, native systemd and chronyd -x (no clock changes). Sources checked through chronyc; no upstream synchronization claim.",
+  "base_commit": "7ab2d4b0f79102235cb76986d52e12734d332fc4",
+  "collections": {
+    "containers.podman": "1.11.0",
+    "community.general": "8.3.0",
+    "ansible.posix": "1.5.4"
+  },
+  "base_image_reference": "Ubuntu 20.04 official container image",
+  "base_image_id": "sha256:b7bab04fd9aa0c771e5720bf0cc7cbf993fd6946645983d9096126e5af45d713",
+  "controller_python": "3.12.3",
+  "target_python": "3.8.10"
+}

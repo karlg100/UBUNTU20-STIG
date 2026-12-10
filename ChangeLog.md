@@ -1,5 +1,45 @@
 # Changelog
 
+## 1.3.0 — remediation correctness and activation — 2026-12-10
+
+This release fixes twelve independently reproduced remediation defects. The
+benchmark remains Ubuntu 20.04 DISA STIG V1R7.
+
+- Fix ambiguous decimal permission modes ([PR #32](https://github.com/karlg100/UBUNTU20-STIG/pull/32); [issue #20](https://github.com/karlg100/UBUNTU20-STIG/issues/20)).
+- Detect forbidden permission bits independently ([PR #33](https://github.com/karlg100/UBUNTU20-STIG/pull/33); [issue #21](https://github.com/karlg100/UBUNTU20-STIG/issues/21)).
+- Disable null passwords through selected PAM profiles ([PR #34](https://github.com/karlg100/UBUNTU20-STIG/pull/34); [issue #22](https://github.com/karlg100/UBUNTU20-STIG/issues/22)).
+- Preserve temporary and emergency account deadlines ([PR #35](https://github.com/karlg100/UBUNTU20-STIG/pull/35); [issue #23](https://github.com/karlg100/UBUNTU20-STIG/issues/23)).
+- Activate changed graphical login banners ([PR #36](https://github.com/karlg100/UBUNTU20-STIG/pull/36); [issue #24](https://github.com/karlg100/UBUNTU20-STIG/issues/24)).
+- Remediate each discovered rsyslog configuration path ([PR #37](https://github.com/karlg100/UBUNTU20-STIG/pull/37); [issue #25](https://github.com/karlg100/UBUNTU20-STIG/issues/25)).
+- Preserve directory permissions when adding the sticky bit ([PR #38](https://github.com/karlg100/UBUNTU20-STIG/pull/38); [issue #26](https://github.com/karlg100/UBUNTU20-STIG/issues/26)).
+- Activate changed chrony server configuration ([PR #39](https://github.com/karlg100/UBUNTU20-STIG/pull/39); [issue #27](https://github.com/karlg100/UBUNTU20-STIG/issues/27)).
+- Handle incomplete AIDE initialization explicitly ([PR #40](https://github.com/karlg100/UBUNTU20-STIG/pull/40); [issue #28](https://github.com/karlg100/UBUNTU20-STIG/issues/28)).
+- Configure cached authentication expiry in SSSD PAM sections ([PR #41](https://github.com/karlg100/UBUNTU20-STIG/pull/41); [issue #29](https://github.com/karlg100/UBUNTU20-STIG/issues/29)).
+- Activate UFW with management access and rate limiting ([PR #42](https://github.com/karlg100/UBUNTU20-STIG/pull/42); [issue #30](https://github.com/karlg100/UBUNTU20-STIG/issues/30)).
+- Honor empty and literal sudo exemption lists ([PR #43](https://github.com/karlg100/UBUNTU20-STIG/pull/43); [issue #31](https://github.com/karlg100/UBUNTU20-STIG/issues/31)).
+
+### Upgrade notes
+
+- Pin installations to the `1.3.0` Git tag and validate runtime collections separately.
+- Temporary and emergency accounts retain earlier or expired deadlines. Accounts without an acceptable expiration require an absolute date in `ubtu20stig_account_expiration_dates`; see the [lifecycle guidance](README.md#temporary-and-emergency-account-deadlines).
+- Review `ubtu20stig_ufw_management_rules` before enabling firewall remediation. The default permits rate-limited TCP access on the configured Ansible SSH port before UFW is enabled; existing firewall rules are preserved.
+- A preexisting pending AIDE database now requires explicit review instead of being silently trusted. Reconcile customized PAM stacks with their selected profile owners when regeneration reports a conflict.
+- SSSD expiry configuration is section-aware, validates before activation, preserves supported snippet symlinks, and suppresses diffs that might expose configuration secrets.
+
+### Validation scope
+
+The fixes include focused Ubuntu 20.04 container regressions using the actual
+role tasks, plus the existing 20 stock-Focal faillock cases. Validation exercises
+PAM profile generation, account expiry, permission modes, SSSD activation, UFW
+and iptables, rsyslog message delivery, chronyd activation, and AIDE initialization.
+GDM activation uses a test service with native dconf compilation/readback;
+chronyd runs with clock adjustment disabled inside its container.
+
+These checks do not establish full-role VM convergence, real graphical login,
+production authentication or lockout acceptance, remote SSH reachability after
+firewall changes, or reboot acceptance. See the release PR and published release
+for the final combined-source results and CI checks.
+
 ## 1.2.0 — first community release — 2026-10-15
 
 The first release maintained in this community fork includes the changes below

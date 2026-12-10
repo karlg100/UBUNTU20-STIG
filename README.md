@@ -169,6 +169,28 @@ Contributions to this community fork are welcome. See [CONTRIBUTING.rst](CONTRIB
 - Link the relevant fork issue and describe the problem, fix, and validation performed.
 - Record the checks that passed and any test-system validation still pending. For behavior changes, include an appropriate functional test and repeat-run results when available.
 
+## Firewall activation
+
+`ubtu_20_010434` or `ubtu_20_010454` enables UFW's firewall policy as well as
+its boot service. Before activation, `ubtu20stig_ufw_management_rules` adds
+management access rules. The default permits rate-limited TCP on `ansible_port`
+(or port 22 when unset). Set `from_ip` to restrict the source, or replace the
+list with the management ports and networks required by the site. Rules default
+to `limit`, so they do not bypass the role's later SSH rate-limit policy. Set
+`rule: allow` explicitly for an unrestricted exception or a UDP rule:
+
+```yaml
+ubtu20stig_ufw_management_rules:
+    - port: '2222'
+      proto: tcp
+      from_ip: 192.0.2.0/24
+```
+
+Existing UFW rules and policies are preserved. An empty list adds no management
+exceptions; use it only when the necessary access rules are already configured
+or management occurs through a console. Changing this list adds the requested
+rules but does not delete previously configured rules.
+
 ## Testing
 
 [Community CI](.github/workflows/ci.yml) runs on pull requests and pushes to `devel` and `main`, and can be started manually. It runs YAML lint (including workflows), GitHub Actions validation with actionlint, an Ansible syntax check, and Ansible lint on a GitHub-hosted Ubuntu runner. It uses read-only repository permissions and requires no AWS credentials, private infrastructure repository, or self-hosted runner.
@@ -193,14 +215,14 @@ The CI workflow also validates its own syntax with actionlint; its version and c
 
 ## Distribution
 
-Install this community role directly from [this Git repository](https://github.com/karlg100/UBUNTU20-STIG), selecting a reviewed commit or release. Role versions are identified by Git tags and are separate from the DISA benchmark revision. For example, this Ansible Galaxy requirements entry pins the first community release:
+Install this community role directly from [this Git repository](https://github.com/karlg100/UBUNTU20-STIG), selecting a reviewed commit or release. Role versions are identified by Git tags and are separate from the DISA benchmark revision. For example, this Ansible Galaxy requirements entry pins this community release:
 
 ```yaml
 roles:
   - name: ubuntu20_stig
     src: https://github.com/karlg100/UBUNTU20-STIG.git
     scm: git
-    version: "1.2.0"
+    version: "1.3.0"
 ```
 
 Run `ansible-galaxy role install -r requirements.yml`. Install the required collections separately; see the official [collection installation guide](https://docs.ansible.com/projects/ansible/latest/collections_guide/collections_installing.html). From a checkout of this role, the inherited collection manifest can be installed with:
@@ -222,3 +244,55 @@ pre-commit run --all-files
 ```
 
 These include additional secret and formatting checks. They are separate from the checks run by Community CI.
+
+### Null-password PAM policy
+
+`ubtu_20_010463` removes complete `nullok` and `nullok_secure` options from
+`pam_unix.so` entries in selected `pam-auth-update` profiles, then regenerates
+using stock `pam-auth-update --package`. Both generated authentication and
+password stacks are verified. Profile selections and unrelated PAM entries
+are preserved. Unselected profiles are not changed; rerun the role after
+changing selections or upgrading PAM profile packages.
+
+The control never forces regeneration over local stack edits. If PAM refuses
+regeneration, if profile selections would change, or if unrelated entries would
+change, it restores its files and reports the conflict. Reconcile custom PAM
+changes with their owning profiles before retrying. The disabled control is a
+no-op. Existing faillock profile ownership and migration behavior are unchanged.
+
+### Temporary and emergency account deadlines
+
+`ubtu20_temp_account` and `ubtu20_emergency_account` continue to accept account
+names. Their expiration is never extended by a role run. Existing earlier or
+expired deadlines are preserved. An account with no expiration, or with one more
+than three UTC calendar days away, requires an explicit original provisioning
+or activation deadline in `ubtu20stig_account_expiration_dates`:
+
+```yaml
+ubtu20_temp_account: [temporary_user]
+ubtu20stig_account_expiration_dates:
+    temporary_user: '2026-12-13'
+```
+
+Use an absolute date within the account's authorized lifetime, not a template
+that recalculates three days from each run. Linux account expiry uses calendar
+days; the role accepts a deadline no later than three days after the current UTC
+date. This does not establish when an existing account was created. The operator
+must supply that lifecycle information when the existing deadline is absent or
+unacceptable. Renewing an account requires a separate authorized provisioning
+action; this role will retain its earlier deadline. Failed `chage` operations
+now fail the control rather than being hidden.
+
+### SSSD cached authentication expiry
+
+`ubtu_20_010441` requires an existing, provisioned `/etc/sssd/sssd.conf`.
+The role sets `offline_credentials_expiration = 1` in `[pam]`, removes misplaced
+instances from other sections, and normalizes existing instances in supported
+nonhidden `conf.d/*.conf` snippets, including symlinks that SSSD follows.
+Snippets without that setting are preserved.
+This prevents a later snippet from overriding the policy while retaining other
+site configuration. Files edited by the control are owned by root with mode
+`0600`. Changes validate with `sssctl config-check` before restarting SSSD;
+validation failure stops activation. The role installs `sssd-tools` for this
+check. Disable the control when its smartcard/cached-authentication requirement
+is not applicable; the role does not provision an identity domain for a host.

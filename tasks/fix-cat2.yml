@@ -9,12 +9,11 @@
 - name: "MEDIUM | UBTU-20-010000 | AUDIT | The Ubuntu operating system must provision temporary user accounts with an expiration time of 72 hours or less."
   block:
       - name: "MEDIUM | UBTU-20-010000 | PATCH | The Ubuntu operating system must provision temporary user accounts with an expiration time of 72 hours or less. | Set Accounts To 72 Hour Terminate."
-        ansible.builtin.shell: chage -E $(date -d "+3 days" +%F) {{ item }}
+        ubtu20_account_expiry:
+            name: "{{ item }}"
+            deadline: "{{ ubtu20stig_account_expiration_dates.get(item, omit) }}"
         become: true
-        changed_when: false
-        failed_when: false
         with_items: "{{ ubtu20_temp_account }}"
-        register: ubtu20_01000_temp_account_exp_change_results
         when: ubtu20_temp_account != "none"
 
       - name: "MEDIUM | UBTU-20-010000 | AUDIT | The Ubuntu operating system must provision temporary user accounts with an expiration time of 72 hours or less. | Warning For Bad Account."
@@ -72,8 +71,6 @@
       owner: root
       group: root
       mode: 0644
-  changed_when: false
-  failed_when: false
   notify:
       - dconf update
       - reload gdm
@@ -200,7 +197,8 @@
 - name: "MEDIUM | UBTU-20-010014 | PATCH | The Ubuntu operating system must require users to reauthenticate for privilege escalation or when changing roles."
   block:
       - name: "MEDIUM | UBTU-20-010014 | PATCH | The Ubuntu operating system must require users to reauthenticate for privilege escalation or when changing roles. | Get sudoers nopasswd files"
-        ansible.builtin.shell: grep -Ei '(nopasswd)' /etc/sudoers /etc/sudoers.d/* | cut -d':' -f1
+        # Keep one path per occurrence: replace handles one NOPASSWD token per line per pass.
+        ansible.builtin.shell: grep -Eio '(nopasswd)' /etc/sudoers /etc/sudoers.d/* | cut -d':' -f1
         become: true
         changed_when: false
         failed_when: false
@@ -216,7 +214,8 @@
       - name: "MEDIUM | UBTU-20-010014 | PATCH | The Ubuntu operating system must require users to reauthenticate for privilege escalation or when changing roles. | Replace NOPASSWD Finds."
         ansible.builtin.replace:
             path: "{{ item }}"
-            regexp: '^((?!#|{% for name in ubtu20stig_sudoers_exclude_nopasswd_list %}{{ name }}{% if not loop.last -%}|{%- endif -%}{% endfor %}).*)NOPASSWD(.*)'
+            regexp: >-
+                ^(?!\s*#){% if ubtu20stig_sudoers_exclude_nopasswd_list | length > 0 %}(?!\s*(?:{{ ubtu20stig_sudoers_exclude_nopasswd_list | map('regex_escape') | join('|') }})(?:\s|$)){% endif %}(.*)\bNOPASSWD\b(.*)
             replace: '\1PASSWD\2'
         with_items:
             - "{{ ubtu_20_010014_sudoers_nopasswd_status.stdout_lines }}"
@@ -1096,7 +1095,7 @@
 - name: "MEDIUM | UBTU-20-010128 | PATCH | The Ubuntu operating system must be configured so that the audit log directory is not write-accessible by unauthorized users."
   block:
       - name: "MEDIUM | UBTU-20-010128 | AUDIT | The Ubuntu operating system must be configured so that the audit log directory is not write-accessible by unauthorized users. | Find Log directory Permissions."
-        ansible.builtin.shell: find {{ ubtu_20_audit_log_path.stdout }} -type d -perm -750 ! -perm 750
+        ansible.builtin.shell: find {{ ubtu_20_audit_log_path.stdout }} -type d -perm /027
         become: true
         changed_when: false
         failed_when: false
@@ -1124,7 +1123,7 @@
 - name: "MEDIUM | UBTU-20-010133 | PATCH | The Ubuntu operating system must be configured so that audit configuration files are not write-accessible by unauthorized users."
   block:
       - name: "MEDIUM | UBTU-20-010133 | PATCH | The Ubuntu operating system must be configured so that audit configuration files are not write-accessible by unauthorized users. | Create List."
-        ansible.builtin.shell: find /etc/audit/audit.rules /etc/audit/auditd.conf /etc/audit/rules.d/* -type f -perm -640 ! -perm 640
+        ansible.builtin.shell: find /etc/audit/audit.rules /etc/audit/auditd.conf /etc/audit/rules.d/* -type f -perm /137
         become: true
         changed_when: false
         failed_when: false
@@ -1681,7 +1680,7 @@
 - name: "MEDIUM | UBTU-20-010199 | PATCH | The Ubuntu operating system must configure audit tools with a mode of 0755 or less permissive."
   block:
       - name: "MEDIUM | UBTU-20-010199 | Audit | The Ubuntu operating system must configure audit tools with a mode of 0755 or less permissive. | Obtain Files Not With 755 Or Less."
-        ansible.builtin.shell: find /sbin/auditctl /sbin/aureport /sbin/ausearch /sbin/autrace /sbin/auditd /sbin/audispd /sbin/augenrules -type f -perm -755 ! -perm 755
+        ansible.builtin.shell: find /sbin/auditctl /sbin/aureport /sbin/ausearch /sbin/autrace /sbin/auditd /sbin/audispd /sbin/augenrules -type f -perm /022
         become: true
         changed_when: false
         failed_when: false
@@ -1905,24 +1904,27 @@
 - name: "MEDIUM | UBTU-20-010403 | PATCH |  The Ubuntu operating system must monitor remote access methods."
   block:
       - name: "MEDIUM | UBTU-20-010403 | PATCH | The Ubuntu operating system must monitor remote access methods. | Get existing files"
-        ansible.builtin.shell: grep -E -r '^(auth,authpriv\.\*|daemon\.\*)' /etc/rsyslog.* | cut -d':' -f1
+        ansible.builtin.shell: grep -E -r -l '^(auth,authpriv\.\*|daemon\.\*)' /etc/rsyslog.*
         changed_when: false
-        failed_when: false
+        failed_when: ubtu_20_010403_existing_files.rc not in [0, 1]
         register: ubtu_20_010403_existing_files
 
       - name: "MEDIUM | UBTU-20-010403 | PATCH | The Ubuntu operating system must monitor remote access methods. | Set settings"
         ansible.builtin.lineinfile:
-            path: "{{ (ubtu_20_010403_existing_files.stdout | length > 0) | ternary(ubtu_20_010403_existing_files.stdout,'/etc/rsyslog.d/50-default.conf') }}"
-            regexp: "{{ item.regexp }}"
-            line: "{{ item.line }}"
+            path: "{{ item.0 }}"
+            regexp: "{{ item.1.regexp }}"
+            line: "{{ item.1.line }}"
             create: true
             mode: 0644
             owner: root
             group: root
         notify: restart rsyslog
-        with_items:
-            - {regexp: '^auth.*,authpriv.*', line: "auth.*,authpriv.*               /var/log/secure"}
-            - {regexp: '^daemon.*|#daemon.*', line: "daemon.*                        /var/log/messages"}
+        with_nested:
+            - "{{ ubtu_20_010403_existing_files.stdout_lines | unique | default(['/etc/rsyslog.d/50-default.conf'], true) }}"
+            - - {regexp: '^auth.*,authpriv.*', line: "auth.*,authpriv.*               /var/log/secure"}
+              - {regexp: '^daemon.*|#daemon.*', line: "daemon.*                        /var/log/messages"}
+        loop_control:
+            label: "{{ item.0 }}: {{ item.1.regexp }}"
   when:
       - ubtu_20_010403
   tags:
@@ -2057,7 +2059,7 @@
       - name: "MEDIUM | UBTU-20-010411 | PATCH | The Ubuntu operating system must set a sticky bit on all public directories to prevent unauthorized and unintended information transferred via shared system resources. | Add sticky bit to world-writable directories"
         ansible.builtin.file:
             path: "{{ item }}"
-            mode: '1777'
+            mode: a+t
         with_items:
             - "{{ ubtu_20_010411_world_writable_directories.stdout_lines }}"
         when:
@@ -2169,7 +2171,7 @@
 - name: "MEDIUM | UBTU-20-010416 | PATCH | The Ubuntu operating system must generate error messages that provide information necessary for corrective actions without revealing information that could be exploited by adversaries."
   block:
       - name: "MEDIUM | UBTU-20-010416 | AUDIT | The Ubuntu operating system must generate error messages that provide information necessary for corrective actions without revealing information that could be exploited by adversaries. | Audit Files For Permissions"
-        ansible.builtin.shell: find /var/log ! -name '*[bw]tmp' ! -name '*lastlog' -type f -perm -640 ! -perm 640 -exec stat -c "%n" {} \;
+        ansible.builtin.shell: find /var/log ! -name '*[bw]tmp' ! -name '*lastlog' -type f -perm /137 -exec stat -c "%n" {} \;
         become: true
         changed_when: false
         failed_when: false
@@ -2220,7 +2222,7 @@
 - name: "MEDIUM | UBTU-20-010419 | PATCH | The Ubuntu operating system must configure the /var/log directory to have mode 0755 or less permissive."
   block:
       - name: "MEDIUM | UBTU-20-010419 | AUDIT | The Ubuntu operating system must configure the /var/log directory to have mode 0755 or less permissive. | Find Dir Permissions."
-        ansible.builtin.shell: stat -c "%a" /var/log
+        ansible.builtin.command: find /var/log -maxdepth 0 -type d -perm /022
         become: true
         changed_when: false
         failed_when: false
@@ -2232,7 +2234,7 @@
             mode: "{{ ubtu20stig_var_log_perms }}"
             state: directory
         when:
-            - ubtu_20_010419_var_log_dir_permissions_audit.stdout > '755'
+            - ubtu_20_010419_var_log_dir_permissions_audit.stdout | length > 0
   when:
       - ubtu_20_010419
   tags:
@@ -2269,7 +2271,7 @@
 - name: "MEDIUM | UBTU-20-010422 | PATCH | The Ubuntu operating system must configure /var/log/syslog file with mode 0640 or less permissive."
   block:
       - name: "MEDIUM | UBTU-20-010422 | AUDIT | The Ubuntu operating system must configure /var/log/syslog file with mode 0640 or less permissive. | Find Dir Permissions."
-        ansible.builtin.shell: stat -c "%a" /var/log/syslog
+        ansible.builtin.command: find /var/log/syslog -maxdepth 0 -type f -perm /137
         become: true
         changed_when: false
         failed_when: false
@@ -2280,7 +2282,7 @@
             path: /var/log/syslog
             mode: "{{ ubtu20stig_var_log_syslog_perms }}"
         when:
-            - ubtu_20_010422_var_log_syslog_dir_permissions_audit.stdout > '640'
+            - ubtu_20_010422_var_log_syslog_dir_permissions_audit.stdout | length > 0
   when:
       - ubtu_20_010422
   tags:
@@ -2295,7 +2297,7 @@
 - name: "MEDIUM | UBTU-20-010423 | PATCH | The Ubuntu operating system must have directories that contain system commands set to a mode of 0755 or less permissive."
   block:
       - name: "MEDIUM | UBTU-20-010423 | AUDIT | The Ubuntu operating system must have directories that contain system commands set to a mode of 0755 or less permissive. | Get OS command directories with mode more than 755"
-        ansible.builtin.shell: find -L /bin /sbin /usr/bin /usr/sbin /usr/local/bin /usr/local/sbin -type d -perm -755 ! -perm 755
+        ansible.builtin.shell: find -L /bin /sbin /usr/bin /usr/sbin /usr/local/bin /usr/local/sbin -type d -perm /022
         become: true
         changed_when: false
         failed_when: false
@@ -2362,7 +2364,7 @@
 - name: "MEDIUM | UBTU-20-010426 | PATCH | The Ubuntu operating system library files must have mode 0755 or less permissive."
   block:
       - name: "MEDIUM | UBTU-20-010426 | AUDIT | The Ubuntu operating system library files must have mode 0755 or less permissive. | Get List."
-        ansible.builtin.shell: find -L /lib/* /lib64/* /usr/lib/* -type f -perm -755 ! -perm 755
+        ansible.builtin.shell: find -L /lib/* /lib64/* /usr/lib/* -type f -perm /022
         become: true
         changed_when: false
         failed_when: false
@@ -2390,7 +2392,7 @@
 - name: "MEDIUM | UBTU-20-010427 | PATCH | The Ubuntu operating system library directories must have mode 0755 or less permissive."
   block:
       - name: "MEDIUM | UBTU-20-010427 | AUDIT | The Ubuntu operating system library directories must have mode 0755 or less permissive. | Get library directories with 755 or less"
-        ansible.builtin.shell: find -L /lib /lib64 /usr/lib -type d -perm -755 ! -perm 755
+        ansible.builtin.shell: find -L /lib /lib64 /usr/lib -type d -perm /022
         changed_when: false
         failed_when: false
         register: ubtu_20_010427_lib_dirs
@@ -2529,10 +2531,24 @@
 - name: |
         "MEDIUM | UBTU-20-010434 | PATCH | The Ubuntu operating system must enable and run the uncomplicated firewall(ufw)."
         "MEDIUM | UBTU-20-010454 | PATCH | The Ubuntu operating system must have an application firewall enabled."
-  ansible.builtin.systemd:
-      name: ufw
-      state: started
-      enabled: true
+  block:
+      - name: "UBTU-20-010434 | UBTU-20-010454 | Allow configured management access before enabling UFW"
+        community.general.ufw:
+            rule: "{{ item.rule | default('limit') }}"
+            port: "{{ item.port }}"
+            proto: "{{ item.proto | default('tcp') }}"
+            from_ip: "{{ item.from_ip | default('any') }}"
+        loop: "{{ ubtu20stig_ufw_management_rules }}"
+
+      - name: "UBTU-20-010434 | UBTU-20-010454 | Enable the UFW firewall policy"
+        community.general.ufw:
+            state: enabled
+
+      - name: "UBTU-20-010434 | UBTU-20-010454 | Enable the UFW boot service"
+        ansible.builtin.systemd:
+            name: ufw
+            state: started
+            enabled: true
   when:
       - ubtu_20_010434 or
         ubtu_20_010454
@@ -2555,6 +2571,7 @@
       path: /etc/chrony/chrony.conf
       regexp: '^server {{ item }} iburst'
       line: "server {{ item }} iburst maxpoll {{ ubtu20stig_iburst_maxpoll_value }}"
+  notify: restart chrony
   with_items:
       - "{{ ubtu20stig_dod_timesource }}"
   when:
@@ -2873,7 +2890,7 @@
             regexp: "{{ item.regexp }}"
             line: "{{ item.line }}"
             create: true
-            mode: 644  # noqa: risky-octal
+            mode: '0644'
             owner: root
             group: root
         with_items:
@@ -2910,24 +2927,34 @@
             path: /var/lib/aide/aide.db.new
         register: ubtu_20_010450_aidedbnew_present
 
+      - name: "MEDIUM | UBTU-20-010450 | AUDIT | Require review of an existing pending AIDE database"
+        ansible.builtin.assert:
+            that:
+                - ubtu_20_010450_aidedb_present.stat.exists or not ubtu_20_010450_aidedbnew_present.stat.exists
+            fail_msg: >-
+                AIDE has a pending /var/lib/aide/aide.db.new but no active /var/lib/aide/aide.db.
+                Review and explicitly approve the pending baseline before copying it to aide.db,
+                or remove the pending file and rerun this control to initialize a new baseline.
+                The role will not silently trust or replace an existing pending baseline.
+
       - name: "MEDIUM | UBTU-20-010450 | PATCH | The Ubuntu operating system must use a file integrity tool to verify correct operation of all security functions. | Initialize If Not Already Running."
-        ansible.builtin.shell: aideinit
+        ansible.builtin.command: aideinit
         become: true
-        changed_when: false
-        failed_when: false
-        register: ubtu_20_010450_aide_initialized
+        changed_when: true
         when:
             - not ubtu_20_010450_aidedb_present.stat.exists
-            - not ubtu_20_010450_aidedbnew_present.stat.exists
 
       - name: "MEDIUM | UBTU-20-010450 | PATCH | The Ubuntu operating system must use a file integrity tool to verify correct operation of all security functions. | Copy New Database."
-        ansible.builtin.shell: cp -p /var/lib/aide/aide.db.new /var/lib/aide/aide.db
+        ansible.builtin.copy:
+            src: /var/lib/aide/aide.db.new
+            dest: /var/lib/aide/aide.db
+            remote_src: true
+            owner: root
+            group: root
+            mode: '0600'
         become: true
-        changed_when: false
-        failed_when: false
         when:
             - not ubtu_20_010450_aidedb_present.stat.exists
-            - not ubtu_20_010450_aidedbnew_present.stat.exists
 
       - name: "MEDIUM | UBTU-20-010450 | AUDIT | The Ubuntu operating system must use a file integrity tool to verify correct operation of all security functions. | Perform New Manual Check Warning."
         ansible.builtin.debug:

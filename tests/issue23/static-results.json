@@ -1,0 +1,10 @@
+{
+  "ansible_core": "2.19.14",
+  "ansible_lint": "25.6.1",
+  "yamllint": "1.37.1",
+  "checks": {
+    "syntax": 0,
+    "yaml": 0,
+    "ansible_lint": 0
+  }
+}
