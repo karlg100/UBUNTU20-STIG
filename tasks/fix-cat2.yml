@@ -2057,7 +2057,7 @@
       - name: "MEDIUM | UBTU-20-010411 | PATCH | The Ubuntu operating system must set a sticky bit on all public directories to prevent unauthorized and unintended information transferred via shared system resources. | Add sticky bit to world-writable directories"
         ansible.builtin.file:
             path: "{{ item }}"
-            mode: '1777'
+            mode: a+t
         with_items:
             - "{{ ubtu_20_010411_world_writable_directories.stdout_lines }}"
         when:
