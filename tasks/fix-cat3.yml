@@ -420,12 +420,11 @@
 - name: "LOW | UBTU-20-010410 | AUDIT | The Ubuntu operating system must automatically remove or disable emergency accounts after 72 hours."
   block:
       - name: "MEDIUM | UBTU-20-010410 | PATCH | The Ubuntu operating system must automatically remove or disable emergency accounts after 72 hours. | Set Accounts To 72 Hour Terminate."
-        ansible.builtin.shell: chage -E $(date -d "+3 days" +%F) {{ item }}
+        ubtu20_account_expiry:
+            name: "{{ item }}"
+            deadline: "{{ ubtu20stig_account_expiration_dates.get(item, omit) }}"
         become: true
-        changed_when: false
-        failed_when: false
         with_items: "{{ ubtu20_emergency_account }}"
-        register: ubtu20_01000_temp_account_exp_change_results
         when: ubtu20_emergency_account != "none"
 
       - name: "LOW | UBTU-20-010410 | AUDIT | The Ubuntu operating system must automatically remove or disable emergency accounts after 72 hours. | Warning For Bad Account."

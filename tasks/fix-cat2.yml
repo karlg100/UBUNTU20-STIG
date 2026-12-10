@@ -9,12 +9,11 @@
 - name: "MEDIUM | UBTU-20-010000 | AUDIT | The Ubuntu operating system must provision temporary user accounts with an expiration time of 72 hours or less."
   block:
       - name: "MEDIUM | UBTU-20-010000 | PATCH | The Ubuntu operating system must provision temporary user accounts with an expiration time of 72 hours or less. | Set Accounts To 72 Hour Terminate."
-        ansible.builtin.shell: chage -E $(date -d "+3 days" +%F) {{ item }}
+        ubtu20_account_expiry:
+            name: "{{ item }}"
+            deadline: "{{ ubtu20stig_account_expiration_dates.get(item, omit) }}"
         become: true
-        changed_when: false
-        failed_when: false
         with_items: "{{ ubtu20_temp_account }}"
-        register: ubtu20_01000_temp_account_exp_change_results
         when: ubtu20_temp_account != "none"
 
       - name: "MEDIUM | UBTU-20-010000 | AUDIT | The Ubuntu operating system must provision temporary user accounts with an expiration time of 72 hours or less. | Warning For Bad Account."

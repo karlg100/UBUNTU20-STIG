@@ -237,3 +237,26 @@ regeneration, if profile selections would change, or if unrelated entries would
 change, it restores its files and reports the conflict. Reconcile custom PAM
 changes with their owning profiles before retrying. The disabled control is a
 no-op. Existing faillock profile ownership and migration behavior are unchanged.
+
+### Temporary and emergency account deadlines
+
+`ubtu20_temp_account` and `ubtu20_emergency_account` continue to accept account
+names. Their expiration is never extended by a role run. Existing earlier or
+expired deadlines are preserved. An account with no expiration, or with one more
+than three UTC calendar days away, requires an explicit original provisioning
+or activation deadline in `ubtu20stig_account_expiration_dates`:
+
+```yaml
+ubtu20_temp_account: [temporary_user]
+ubtu20stig_account_expiration_dates:
+    temporary_user: '2026-12-13'
+```
+
+Use an absolute date within the account's authorized lifetime, not a template
+that recalculates three days from each run. Linux account expiry uses calendar
+days; the role accepts a deadline no later than three days after the current UTC
+date. This does not establish when an existing account was created. The operator
+must supply that lifecycle information when the existing deadline is absent or
+unacceptable. Renewing an account requires a separate authorized provisioning
+action; this role will retain its earlier deadline. Failed `chage` operations
+now fail the control rather than being hidden.
