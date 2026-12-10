@@ -2910,24 +2910,34 @@
             path: /var/lib/aide/aide.db.new
         register: ubtu_20_010450_aidedbnew_present
 
+      - name: "MEDIUM | UBTU-20-010450 | AUDIT | Require review of an existing pending AIDE database"
+        ansible.builtin.assert:
+            that:
+                - ubtu_20_010450_aidedb_present.stat.exists or not ubtu_20_010450_aidedbnew_present.stat.exists
+            fail_msg: >-
+                AIDE has a pending /var/lib/aide/aide.db.new but no active /var/lib/aide/aide.db.
+                Review and explicitly approve the pending baseline before copying it to aide.db,
+                or remove the pending file and rerun this control to initialize a new baseline.
+                The role will not silently trust or replace an existing pending baseline.
+
       - name: "MEDIUM | UBTU-20-010450 | PATCH | The Ubuntu operating system must use a file integrity tool to verify correct operation of all security functions. | Initialize If Not Already Running."
-        ansible.builtin.shell: aideinit
+        ansible.builtin.command: aideinit
         become: true
-        changed_when: false
-        failed_when: false
-        register: ubtu_20_010450_aide_initialized
+        changed_when: true
         when:
             - not ubtu_20_010450_aidedb_present.stat.exists
-            - not ubtu_20_010450_aidedbnew_present.stat.exists
 
       - name: "MEDIUM | UBTU-20-010450 | PATCH | The Ubuntu operating system must use a file integrity tool to verify correct operation of all security functions. | Copy New Database."
-        ansible.builtin.shell: cp -p /var/lib/aide/aide.db.new /var/lib/aide/aide.db
+        ansible.builtin.copy:
+            src: /var/lib/aide/aide.db.new
+            dest: /var/lib/aide/aide.db
+            remote_src: true
+            owner: root
+            group: root
+            mode: '0600'
         become: true
-        changed_when: false
-        failed_when: false
         when:
             - not ubtu_20_010450_aidedb_present.stat.exists
-            - not ubtu_20_010450_aidedbnew_present.stat.exists
 
       - name: "MEDIUM | UBTU-20-010450 | AUDIT | The Ubuntu operating system must use a file integrity tool to verify correct operation of all security functions. | Perform New Manual Check Warning."
         ansible.builtin.debug:
