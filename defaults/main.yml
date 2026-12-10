@@ -269,6 +269,11 @@ ubtu20_auto_remove_sudoers: false
 # display a list of all user names to review for site policies.
 ubtu20_temp_account: "none"
 
+# Absolute provisioning deadlines for temporary/emergency accounts (YYYY-MM-DD).
+# Existing earlier or expired deadlines are preserved. Accounts without a valid
+# short-lived deadline require an entry; role runs never renew an account.
+ubtu20stig_account_expiration_dates: {}
+
 # UBTU-20-010002
 # ubtu20stig_warning_banner is the banner to be displayed when logging into a system
 ubtu20stig_warning_banner: |
