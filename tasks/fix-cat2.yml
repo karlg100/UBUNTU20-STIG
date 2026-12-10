@@ -1096,7 +1096,7 @@
 - name: "MEDIUM | UBTU-20-010128 | PATCH | The Ubuntu operating system must be configured so that the audit log directory is not write-accessible by unauthorized users."
   block:
       - name: "MEDIUM | UBTU-20-010128 | AUDIT | The Ubuntu operating system must be configured so that the audit log directory is not write-accessible by unauthorized users. | Find Log directory Permissions."
-        ansible.builtin.shell: find {{ ubtu_20_audit_log_path.stdout }} -type d -perm -750 ! -perm 750
+        ansible.builtin.shell: find {{ ubtu_20_audit_log_path.stdout }} -type d -perm /027
         become: true
         changed_when: false
         failed_when: false
@@ -1124,7 +1124,7 @@
 - name: "MEDIUM | UBTU-20-010133 | PATCH | The Ubuntu operating system must be configured so that audit configuration files are not write-accessible by unauthorized users."
   block:
       - name: "MEDIUM | UBTU-20-010133 | PATCH | The Ubuntu operating system must be configured so that audit configuration files are not write-accessible by unauthorized users. | Create List."
-        ansible.builtin.shell: find /etc/audit/audit.rules /etc/audit/auditd.conf /etc/audit/rules.d/* -type f -perm -640 ! -perm 640
+        ansible.builtin.shell: find /etc/audit/audit.rules /etc/audit/auditd.conf /etc/audit/rules.d/* -type f -perm /137
         become: true
         changed_when: false
         failed_when: false
@@ -1681,7 +1681,7 @@
 - name: "MEDIUM | UBTU-20-010199 | PATCH | The Ubuntu operating system must configure audit tools with a mode of 0755 or less permissive."
   block:
       - name: "MEDIUM | UBTU-20-010199 | Audit | The Ubuntu operating system must configure audit tools with a mode of 0755 or less permissive. | Obtain Files Not With 755 Or Less."
-        ansible.builtin.shell: find /sbin/auditctl /sbin/aureport /sbin/ausearch /sbin/autrace /sbin/auditd /sbin/audispd /sbin/augenrules -type f -perm -755 ! -perm 755
+        ansible.builtin.shell: find /sbin/auditctl /sbin/aureport /sbin/ausearch /sbin/autrace /sbin/auditd /sbin/audispd /sbin/augenrules -type f -perm /022
         become: true
         changed_when: false
         failed_when: false
@@ -2169,7 +2169,7 @@
 - name: "MEDIUM | UBTU-20-010416 | PATCH | The Ubuntu operating system must generate error messages that provide information necessary for corrective actions without revealing information that could be exploited by adversaries."
   block:
       - name: "MEDIUM | UBTU-20-010416 | AUDIT | The Ubuntu operating system must generate error messages that provide information necessary for corrective actions without revealing information that could be exploited by adversaries. | Audit Files For Permissions"
-        ansible.builtin.shell: find /var/log ! -name '*[bw]tmp' ! -name '*lastlog' -type f -perm -640 ! -perm 640 -exec stat -c "%n" {} \;
+        ansible.builtin.shell: find /var/log ! -name '*[bw]tmp' ! -name '*lastlog' -type f -perm /137 -exec stat -c "%n" {} \;
         become: true
         changed_when: false
         failed_when: false
@@ -2220,7 +2220,7 @@
 - name: "MEDIUM | UBTU-20-010419 | PATCH | The Ubuntu operating system must configure the /var/log directory to have mode 0755 or less permissive."
   block:
       - name: "MEDIUM | UBTU-20-010419 | AUDIT | The Ubuntu operating system must configure the /var/log directory to have mode 0755 or less permissive. | Find Dir Permissions."
-        ansible.builtin.shell: stat -c "%a" /var/log
+        ansible.builtin.command: find /var/log -maxdepth 0 -type d -perm /022
         become: true
         changed_when: false
         failed_when: false
@@ -2232,7 +2232,7 @@
             mode: "{{ ubtu20stig_var_log_perms }}"
             state: directory
         when:
-            - ubtu_20_010419_var_log_dir_permissions_audit.stdout > '755'
+            - ubtu_20_010419_var_log_dir_permissions_audit.stdout | length > 0
   when:
       - ubtu_20_010419
   tags:
@@ -2269,7 +2269,7 @@
 - name: "MEDIUM | UBTU-20-010422 | PATCH | The Ubuntu operating system must configure /var/log/syslog file with mode 0640 or less permissive."
   block:
       - name: "MEDIUM | UBTU-20-010422 | AUDIT | The Ubuntu operating system must configure /var/log/syslog file with mode 0640 or less permissive. | Find Dir Permissions."
-        ansible.builtin.shell: stat -c "%a" /var/log/syslog
+        ansible.builtin.command: find /var/log/syslog -maxdepth 0 -type f -perm /137
         become: true
         changed_when: false
         failed_when: false
@@ -2280,7 +2280,7 @@
             path: /var/log/syslog
             mode: "{{ ubtu20stig_var_log_syslog_perms }}"
         when:
-            - ubtu_20_010422_var_log_syslog_dir_permissions_audit.stdout > '640'
+            - ubtu_20_010422_var_log_syslog_dir_permissions_audit.stdout | length > 0
   when:
       - ubtu_20_010422
   tags:
@@ -2295,7 +2295,7 @@
 - name: "MEDIUM | UBTU-20-010423 | PATCH | The Ubuntu operating system must have directories that contain system commands set to a mode of 0755 or less permissive."
   block:
       - name: "MEDIUM | UBTU-20-010423 | AUDIT | The Ubuntu operating system must have directories that contain system commands set to a mode of 0755 or less permissive. | Get OS command directories with mode more than 755"
-        ansible.builtin.shell: find -L /bin /sbin /usr/bin /usr/sbin /usr/local/bin /usr/local/sbin -type d -perm -755 ! -perm 755
+        ansible.builtin.shell: find -L /bin /sbin /usr/bin /usr/sbin /usr/local/bin /usr/local/sbin -type d -perm /022
         become: true
         changed_when: false
         failed_when: false
@@ -2362,7 +2362,7 @@
 - name: "MEDIUM | UBTU-20-010426 | PATCH | The Ubuntu operating system library files must have mode 0755 or less permissive."
   block:
       - name: "MEDIUM | UBTU-20-010426 | AUDIT | The Ubuntu operating system library files must have mode 0755 or less permissive. | Get List."
-        ansible.builtin.shell: find -L /lib/* /lib64/* /usr/lib/* -type f -perm -755 ! -perm 755
+        ansible.builtin.shell: find -L /lib/* /lib64/* /usr/lib/* -type f -perm /022
         become: true
         changed_when: false
         failed_when: false
@@ -2390,7 +2390,7 @@
 - name: "MEDIUM | UBTU-20-010427 | PATCH | The Ubuntu operating system library directories must have mode 0755 or less permissive."
   block:
       - name: "MEDIUM | UBTU-20-010427 | AUDIT | The Ubuntu operating system library directories must have mode 0755 or less permissive. | Get library directories with 755 or less"
-        ansible.builtin.shell: find -L /lib /lib64 /usr/lib -type d -perm -755 ! -perm 755
+        ansible.builtin.shell: find -L /lib /lib64 /usr/lib -type d -perm /022
         changed_when: false
         failed_when: false
         register: ubtu_20_010427_lib_dirs
