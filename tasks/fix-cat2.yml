@@ -2555,6 +2555,7 @@
       path: /etc/chrony/chrony.conf
       regexp: '^server {{ item }} iburst'
       line: "server {{ item }} iburst maxpoll {{ ubtu20stig_iburst_maxpoll_value }}"
+  notify: restart chrony
   with_items:
       - "{{ ubtu20stig_dod_timesource }}"
   when:
