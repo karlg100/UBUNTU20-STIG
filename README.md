@@ -222,7 +222,7 @@ roles:
   - name: ubuntu20_stig
     src: https://github.com/karlg100/UBUNTU20-STIG.git
     scm: git
-    version: "1.3.0"
+    version: "1.3.1"
 ```
 
 Run `ansible-galaxy role install -r requirements.yml`. Install the required collections separately; see the official [collection installation guide](https://docs.ansible.com/projects/ansible/latest/collections_guide/collections_installing.html). From a checkout of this role, the inherited collection manifest can be installed with:
