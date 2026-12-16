@@ -524,8 +524,9 @@ ubtu20stig_sys_commands_perms: '0755'
 ubtu20stig_pass_min_days: 1
 
 # UBTU-20-010008
-# ubtu20stig_pass_max_days is the value for PASS_MAX_DAYS, which is the maximum nubmer of days for a PW's lifetime
-# To conform to STIG standards this value can be no smaller than 60
+# ubtu20stig_pass_max_days sets PASS_MAX_DAYS, the maximum password lifetime in days.
+# STIG V2R4 requires this maximum to be no greater than 60 days.
+# Preserve valid shorter local maximum ages; this variable is a ceiling, not a forced value.
 ubtu20stig_pass_max_days: 60
 
 # UBTU-20-010050
