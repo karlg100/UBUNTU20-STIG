@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.3.1 — preserve stricter password-age policies — 2026-12-15
+
+This patch release includes all changes in 1.3.0 and the maximum password-age
+correction from PR #46.
+
+- Treat `ubtu20stig_pass_max_days` as a ceiling: preserve valid shorter local `PASS_MAX_DAYS` values byte-for-byte, and tighten larger or native-unlimited values.
+- Retain the default of 60 days, normal variable precedence, category/rule/tag gates, and check-mode behavior.
+- Validate native numeric formats and reject duplicate, malformed, zero, unsupported negative, NUL-containing, or overflowing input before writing.
+- Preserve comments and add a missing active directive. This control affects new-account defaults; it does not change existing accounts' password-age fields.
+
+Validation of the fix passed 79 native Ubuntu 20.04.6 cases: 78 candidate cases
+and one baseline reproducer. Coverage includes new-account inheritance, preserved
+file bytes, overrides, numeric formats, rejected inputs, gates, check mode, and
+zero-change repeat runs. Final formatting preserved task semantics and all 78
+executed candidate fixtures byte-for-byte. The release retains the existing
+stock-Focal PAM regression suite and static CI checks.
+
+Operator overrides above 60 days are not compliant defaults for the documented
+60-day benchmark. Full-role/host convergence, scanner results, interactive
+login/authentication, and reboot acceptance are outside this focused validation.
+
 ## 1.3.0 — remediation correctness and activation — 2026-12-10
 
 This release fixes twelve independently reproduced remediation defects. The

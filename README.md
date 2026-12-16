@@ -222,7 +222,7 @@ roles:
   - name: ubuntu20_stig
     src: https://github.com/karlg100/UBUNTU20-STIG.git
     scm: git
-    version: "1.3.0"
+    version: "1.3.1"
 ```
 
 Run `ansible-galaxy role install -r requirements.yml`. Install the required collections separately; see the official [collection installation guide](https://docs.ansible.com/projects/ansible/latest/collections_guide/collections_installing.html). From a checkout of this role, the inherited collection manifest can be installed with:
@@ -296,3 +296,30 @@ site configuration. Files edited by the control are owned by root with mode
 validation failure stops activation. The role installs `sssd-tools` for this
 check. Disable the control when its smartcard/cached-authentication requirement
 is not applicable; the role does not provision an identity domain for a host.
+
+### Maximum password lifetime
+
+`ubtu20stig_pass_max_days` defaults to 60, the Ubuntu20 V2R4 maximum. An explicit
+180-day ceiling is outside this legacy benchmark limit; it is not a new STIG default.
+
+`ubtu20stig_pass_max_days` is a ceiling, not a command to normalize every host to
+that value. A single valid positive local `PASS_MAX_DAYS` at or below the ceiling
+is left byte-for-byte unchanged. A larger value or exact `-1` (unlimited) is
+tightened to the ceiling. A missing directive gets an active entry; commented
+entries are preserved. A missing whole file retains the existing failure behavior.
+
+The selected variable must be a canonical positive decimal integer no greater than
+2147483647. Normal inventory/group/host and extra-vars precedence applies; the task
+never rewrites this public variable from the observed file. Native decimal, optional
+plus, octal and hexadecimal file tokens are interpreted using their actual bases
+(for example, `030` means 24). Zero, duplicate active directives, empty/malformed
+values, inline comments, NUL bytes, unsupported negative values and integer overflow fail
+with a diagnostic before any file write. Raw LF lines and complete ASCII directive
+syntax are validated before interpreting a token; Unicode comments remain allowed.
+Zero can force expiry and is not raised.
+
+The existing category/rule/tag gates and audit exports are retained. This task changes
+new-account defaults only; it does not modify existing accounts' password-age fields.
+Use the native variable for an operator policy override; do not change the benchmark
+identity just to choose a password lifetime. The external audit applies its own
+release-specific checks independently.
