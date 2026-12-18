@@ -133,10 +133,8 @@
       - login
 
 - name: "LOW | UBTU-20-010053 | PATCH | The Ubuntu operating system must require the change of at least 8 characters when passwords are changed."
-  ansible.builtin.lineinfile:
-      path: /etc/security/pwquality.conf
-      regexp: '^#?\s*difok.*='
-      line: difok = {{ ubtu20stig_pwquality_difok }}
+  ubtu20_pwquality_difok:
+      value: "{{ ubtu20stig_pwquality_difok }}"
   when:
       - ubtu_20_010053
   tags:

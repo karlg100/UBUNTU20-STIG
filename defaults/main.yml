@@ -545,8 +545,9 @@ ubtu20stig_pwquality_lcredit: "-1"
 ubtu20stig_pwquality_dcredit: "-1"
 
 # UBTU-20-010053
-# ubtu20stig_pwquality_difok is the value set to the difork parameter in the /etc/security/pwquality.conf file
-# To conform to STIG standards the value can be no less than 8.
+# The default 8 preserves a stronger effective file-based difok requirement.
+# Non-default values are explicit policy; values below 8 (including 0) are non-STIG exceptions.
+# Integer and decimal integer string inputs are supported. PAM arguments override file policy.
 ubtu20stig_pwquality_difok: 8
 
 # UBTU-20-010055
