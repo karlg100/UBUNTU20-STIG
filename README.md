@@ -323,3 +323,29 @@ new-account defaults only; it does not modify existing accounts' password-age fi
 Use the native variable for an operator policy override; do not change the benchmark
 identity just to choose a password lifetime. The external audit applies its own
 release-specific checks independently.
+
+### Changed-character policy (UBTU-20-010053)
+
+`ubtu20stig_pwquality_difok` remains 8 by default. That default is a minimum:
+the control preserves a stronger effective value loaded from pwquality snippets
+and the main file. Snippets are read in filename order before the main file;
+the last active assignment wins. The control reconciles active main-file duplicates
+into one assignment and leaves snippet files, standalone comments, unrelated settings, and
+existing file ownership and permissions intact. The main file must already exist
+through the pwquality package or the role's prerequisite controls. The installed
+`libpwquality.so.1` library is required to read native policy; selecting CATIII alone
+does not install missing CATII package prerequisites. Missing prerequisites fail
+before writing. Existing native defaults and snippet parsing come from this library.
+
+Non-default values are explicit operator policy and are written exactly, including
+0 as an intentional exception that disables most old/new password similarity checks.
+Native integer or decimal integer string values from -2147483647 through 2147483646
+are accepted, retaining native signed-integer overrides. Malformed
+inputs or an invalid native configuration fail before writing. An explicitly supplied 8
+has the same preservation behavior as the default; the role cannot distinguish the
+origin of an Ansible variable with that value. Values below 8 are not STIG compliant.
+
+PAM module arguments can override this file policy. This control does not rewrite
+PAM stacks or remove deliberate PAM overrides. Check the actual password-change
+service and use an ordinary user supplying both old and new passwords when
+validating enforcement. A root password reset does not establish difok enforcement.
